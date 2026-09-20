@@ -2,7 +2,7 @@ package net.tnemc.menu.core.viewer;
 
 /*
  * The New Menu Library
- * Copyright (C) 2022 - 2024 Daniel "creatorfromhell" Vidmar
+ * Copyright (C) 2022 - 2026 Daniel "creatorfromhell" Vidmar
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
@@ -24,6 +24,8 @@ import net.tnemc.menu.core.PlayerInstancePage;
 import net.tnemc.menu.core.callbacks.ChatCallback;
 import net.tnemc.menu.core.compatibility.MenuPlayer;
 import net.tnemc.menu.core.manager.MenuManager;
+import net.tnemc.menu.core.session.DataKey;
+import net.tnemc.menu.core.session.SessionData;
 
 import java.util.Map;
 import java.util.Optional;
@@ -41,7 +43,7 @@ import java.util.function.Predicate;
  */
 public class MenuViewer {
 
-  private final Map<String, Object> data = new ConcurrentHashMap<>();
+  private final SessionData data = new SessionData();
 
   /**
    * Represents a collection that contains all of
@@ -95,7 +97,23 @@ public class MenuViewer {
 
   public void addData(final String identifier, final Object data) {
 
-    this.data.put(identifier, data);
+    this.data.set(identifier, data);
+  }
+
+  /** Typed player-specific menu state. */
+  public SessionData data() {
+
+    return data;
+  }
+
+  public <T> void addData(final DataKey<T> key, final T value) {
+
+    data.set(key, value);
+  }
+
+  public <T> Optional<T> findData(final DataKey<T> key) {
+
+    return data.get(key);
   }
 
   public void addInstance(final String identifier) {
@@ -122,7 +140,7 @@ public class MenuViewer {
 
   public Optional<Object> findData(final String identifier) {
 
-    return Optional.ofNullable(data.get(identifier));
+    return data.get(identifier);
   }
 
   public Object dataOrDefault(final String identifier, final Object defaultData) {

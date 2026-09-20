@@ -2,7 +2,7 @@ package net.tnemc.menu.core.builder;
 
 /*
  * The New Menu Library
- * Copyright (C) 2022 - 2024 Daniel "creatorfromhell" Vidmar
+ * Copyright (C) 2022 - 2026 Daniel "creatorfromhell" Vidmar
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
@@ -20,6 +20,7 @@ package net.tnemc.menu.core.builder;
 
 import net.tnemc.item.AbstractItemStack;
 import net.tnemc.menu.core.compatibility.MenuPlayer;
+import net.tnemc.menu.core.context.MenuContext;
 import net.tnemc.menu.core.constraints.Constraint;
 import net.tnemc.menu.core.handlers.MenuClickHandler;
 import net.tnemc.menu.core.icon.Icon;
@@ -52,6 +53,8 @@ public class IconBuilder {
   private final List<IconAction> actions = new LinkedList<>();
   private final Map<String, AbstractItemStack<?>> states = new HashMap<>();
   private Function<MenuPlayer, AbstractItemStack<?>> itemProvider;
+  private Function<MenuContext, AbstractItemStack<?>> contextItemProvider;
+  private Function<MenuContext, Boolean> visibility;
   private int slot;
   private boolean pdcApplication = true;
   private Consumer<MenuClickHandler> click;
@@ -80,6 +83,22 @@ public class IconBuilder {
   public IconBuilder withItemProvider(@Nullable final Function<MenuPlayer, AbstractItemStack<?>> itemProvider) {
 
     this.itemProvider = itemProvider;
+    return this;
+  }
+
+  /**
+   * Sets a context-aware item provider. Prefer this for player/session-specific menus.
+   */
+  public IconBuilder withContextItemProvider(@Nullable final Function<MenuContext, AbstractItemStack<?>> itemProvider) {
+
+    this.contextItemProvider = itemProvider;
+    return this;
+  }
+
+  /** Controls whether this icon should be rendered for a particular viewer/session. */
+  public IconBuilder visibleWhen(@Nullable final Function<MenuContext, Boolean> visibility) {
+
+    this.visibility = visibility;
     return this;
   }
 
@@ -230,6 +249,7 @@ public class IconBuilder {
                       new Icon(item, itemProvider);
 
     if(icon instanceof final StateIcon stateIcon) {
+
       stateIcon.getStates().putAll(states);
     }
 
@@ -237,6 +257,8 @@ public class IconBuilder {
     icon.setSlot(slot);
     icon.pdcApplicaton(pdcApplication);
     icon.setClick(click);
+    icon.setContextItemProvider(contextItemProvider);
+    icon.setVisibility(visibility);
     actions.forEach(icon::addAction);
     return icon;
   }

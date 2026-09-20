@@ -2,7 +2,7 @@ package net.tnemc.menu.core;
 
 /*
  * The New Menu Library
- * Copyright (C) 2022 - 2024 Daniel "creatorfromhell" Vidmar
+ * Copyright (C) 2022 - 2026 Daniel "creatorfromhell" Vidmar
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
@@ -62,7 +62,11 @@ public class Menu {
     }
 
     if(pages.containsKey(handler.page())) {
-      return pages.get(handler.page()).onClick(handler);
+      final Page page = pages.get(handler.page());
+      if(page instanceof final PlayerInstancePage playerPage && playerPage.hasInstance(handler.player().identifier())) {
+        return playerPage.onClick(handler.player().identifier(), handler);
+      }
+      return page.onClick(handler);
     }
 
     return !nonIcon;

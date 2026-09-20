@@ -1,8 +1,9 @@
 package net.tnemc.menu.core.icon.impl;
 
+
 /*
  * The New Menu Library
- * Copyright (C) 2022 - 2024 Daniel "creatorfromhell" Vidmar
+ * Copyright (C) 2022 - 2026 Daniel "creatorfromhell" Vidmar
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
@@ -20,90 +21,89 @@ package net.tnemc.menu.core.icon.impl;
 
 import net.tnemc.item.AbstractItemStack;
 import net.tnemc.menu.core.compatibility.MenuPlayer;
+import net.tnemc.menu.core.context.MenuContext;
 import net.tnemc.menu.core.handlers.MenuClickHandler;
 import net.tnemc.menu.core.icon.Icon;
-import net.tnemc.menu.core.viewer.MenuViewer;
+import net.tnemc.menu.core.session.DataKey;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Function;
 
 /**
- * The {@link StateIcon} class represents an icon with a dynamic state that is determined by a state
- * handler.
+ * An icon backed by typed viewer/session state.
  *
- * @author creatorfromhell
- * @see Icon
- * @since 1.5.0.0
+ * @param <T> state value type
  */
-public class StateIcon extends Icon {
+public class StateIcon<T> extends Icon {
 
-  /**
-   * The function responsible for determining the state of the icon based on its current state.
-   */
-  protected final Function<String, String> stateHandler;
-  private final Map<String, AbstractItemStack<?>> states = new HashMap<>();
-  private final String stateID;
-  private final String defaultState;
+  protected final Function<T, T> stateHandler;
+  private final Map<T, AbstractItemStack<?>> states = new HashMap<>();
+  private final DataKey<T> stateKey;
+  private final T defaultState;
 
-  public StateIcon(@NotNull final AbstractItemStack<?> item, @Nullable final Function<MenuPlayer,
-          AbstractItemStack<?>> itemProvider, final String stateID, final String defaultState,
-                   @NotNull final Function<String, String> stateHandler) {
+  public StateIcon(@NotNull final AbstractItemStack<?> item,
+                   @Nullable final Function<MenuPlayer, AbstractItemStack<?>> itemProvider,
+                   @NotNull final DataKey<T> stateKey, final T defaultState,
+                   @NotNull final Function<T, T> stateHandler) {
 
     super(item, itemProvider);
-    this.stateID = stateID;
+    this.stateKey = stateKey;
     this.defaultState = defaultState;
     this.stateHandler = stateHandler;
   }
 
-  public Map<String, AbstractItemStack<?>> getStates() {
+  @SuppressWarnings("unchecked")
+  public StateIcon(@NotNull final AbstractItemStack<?> item,
+                   @Nullable final Function<MenuPlayer, AbstractItemStack<?>> itemProvider,
+                   final String stateID, final String defaultState,
+                   @NotNull final Function<String, String> stateHandler) {
 
+    this(item, itemProvider, (DataKey<T>)DataKey.of(stateID, String.class), (T)defaultState, value -> (T)stateHandler.apply((String)value));
+  }
+
+  public Map<T, AbstractItemStack<?>> getStates() {
     return states;
   }
 
-  public void addState(final String stateID, final AbstractItemStack<?> item) {
+  public void addState(final T state, final AbstractItemStack<?> item) {
+    states.put(state, item);
+  }
 
-    states.put(stateID, item);
+  public DataKey<T> stateKey() {
+    return stateKey;
   }
 
   @Override
   public boolean onClick(final MenuClickHandler handler) {
-
     if(super.onClick(handler)) {
 
-      final Optional<MenuViewer> viewer = handler.player().viewer();
-      if(viewer.isPresent()) {
+      final MenuContext context = handler.context();
+      final T currentState = context.data().getOrDefault(stateKey, defaultState);
 
-        final String currentState = (String)viewer.get().dataOrDefault(stateID, defaultState);
-
-        viewer.get().addData(stateID, stateHandler.apply(currentState));
-        handler.player().inventory().updateInventory(slot(), getItem(handler.player()));
-      }
+      context.data().set(stateKey, stateHandler.apply(currentState));
+      context.refreshSlot(this);
     }
     return false;
   }
 
-  /**
-   * Retrieves the current {@link AbstractItemStack item} of the icon by applying the state
-   * handler.
-   *
-   * @param player The player that is viewing the menu.
-   *
-   * @return The {@link AbstractItemStack item} representing the current state of the icon.
-   */
+  @Override
+  public AbstractItemStack<?> getItem(@NotNull final MenuContext context) {
+    if(contextItemProvider != null) {
+
+      return contextItemProvider.apply(context);
+    }
+    return states.getOrDefault(context.data().getOrDefault(stateKey, defaultState), item);
+  }
+
   @Override
   public AbstractItemStack<?> getItem(@Nullable final MenuPlayer player) {
+    if(player != null && player.viewer().isPresent()) {
 
-    if(player != null) {
-
-      final Optional<MenuViewer> viewer = player.viewer();
-      if(viewer.isPresent()) {
-
-        return states.getOrDefault((String)viewer.get().dataOrDefault(stateID, defaultState), item);
-      }
+      final T state = player.viewer().get().data().getOrDefault(stateKey, defaultState);
+      return states.getOrDefault(state, item);
     }
     return item;
   }
