@@ -2,7 +2,7 @@ package net.tnemc.menu.core;
 
 /*
  * The New Menu Library
- * Copyright (C) 2022 - 2024 Daniel "creatorfromhell" Vidmar
+ * Copyright (C) 2022 - 2026 Daniel "creatorfromhell" Vidmar
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
@@ -158,7 +158,12 @@ public class Page {
   public boolean onClick(final MenuClickHandler handler) {
 
     if(icons.containsKey(handler.slot().slot())) {
-      if(!icons.get(handler.slot().slot()).onClick(handler)) {
+      final Icon icon = icons.get(handler.slot().slot());
+      // Rendering and interaction use the same visibility rule.
+      if(!icon.isVisible(handler.context())) {
+        return true;
+      }
+      if(!icon.onClick(handler)) {
         return true;
       }
     }

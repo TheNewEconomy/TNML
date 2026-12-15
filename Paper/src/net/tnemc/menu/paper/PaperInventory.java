@@ -3,7 +3,7 @@ package net.tnemc.menu.paper;
 /*
  * The New Menu Library
  *
- * Copyright (C) 2022 - 2024 Daniel "creatorfromhell" Vidmar
+ * Copyright (C) 2022 - 2026 Daniel "creatorfromhell" Vidmar
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -26,6 +26,7 @@ import net.tnemc.menu.core.Page;
 import net.tnemc.menu.core.PlayerInstancePage;
 import net.tnemc.menu.core.callbacks.page.PageOpenCallback;
 import net.tnemc.menu.core.compatibility.MenuPlayer;
+import net.tnemc.menu.core.context.MenuContext;
 import net.tnemc.menu.core.compatibility.PlayerInventory;
 import net.tnemc.menu.core.icon.Icon;
 import org.bukkit.Bukkit;
@@ -78,6 +79,7 @@ public class PaperInventory implements PlayerInventory<Inventory> {
     if(menu.pages.containsKey(page)) {
 
       final Page pageObj = menu.pages.get(page);
+      final MenuContext context = MenuContext.of(player, menu, page);
       if(pageObj.getOpen() != null) {
         pageObj.getOpen().accept(new PageOpenCallback(pageObj, player));
       }
@@ -86,7 +88,10 @@ public class PaperInventory implements PlayerInventory<Inventory> {
 
         for(final Map.Entry<Integer, Icon> entry : playerPage.getIcons(player.identifier()).entrySet()) {
 
-          final AbstractItemStack<ItemStack> abstractItemStack = (AbstractItemStack<ItemStack>)entry.getValue().getItem(player);
+          if(!entry.getValue().isVisible(context)) {
+            continue;
+          }
+          final AbstractItemStack<ItemStack> abstractItemStack = (AbstractItemStack<ItemStack>)entry.getValue().getItem(context);
 
           final ItemStack stack = abstractItemStack.provider().locale(abstractItemStack);
           if(entry.getValue().pdcApplicaton()) {
@@ -102,7 +107,10 @@ public class PaperInventory implements PlayerInventory<Inventory> {
 
       for(final Map.Entry<Integer, Icon> entry : menu.pages.get(page).getIcons().entrySet()) {
 
-        final AbstractItemStack<ItemStack> abstractItemStack = (AbstractItemStack<ItemStack>)entry.getValue().getItem(player);
+        if(!entry.getValue().isVisible(context)) {
+          continue;
+        }
+        final AbstractItemStack<ItemStack> abstractItemStack = (AbstractItemStack<ItemStack>)entry.getValue().getItem(context);
 
         final ItemStack stack = abstractItemStack.provider().locale(abstractItemStack);
         if(entry.getValue().pdcApplicaton()) {

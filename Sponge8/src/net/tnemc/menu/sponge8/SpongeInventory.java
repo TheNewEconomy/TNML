@@ -3,7 +3,7 @@ package net.tnemc.menu.sponge8;
 /*
  * The New Menu Library
  *
- * Copyright (C) 2022 - 2024 Daniel "creatorfromhell" Vidmar
+ * Copyright (C) 2022 - 2026 Daniel "creatorfromhell" Vidmar
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -26,6 +26,7 @@ import net.tnemc.menu.core.Page;
 import net.tnemc.menu.core.PlayerInstancePage;
 import net.tnemc.menu.core.callbacks.page.PageOpenCallback;
 import net.tnemc.menu.core.compatibility.MenuPlayer;
+import net.tnemc.menu.core.context.MenuContext;
 import net.tnemc.menu.core.compatibility.PlayerInventory;
 import net.tnemc.menu.core.icon.Icon;
 import org.spongepowered.api.Sponge;
@@ -76,6 +77,7 @@ public class SpongeInventory implements PlayerInventory<Inventory> {
     if(menu.pages.containsKey(page)) {
 
       final Page pageObj = menu.pages.get(page);
+      final MenuContext context = MenuContext.of(player, menu, page);
       if(pageObj.getOpen() != null) {
         pageObj.getOpen().accept(new PageOpenCallback(pageObj, player));
       }
@@ -84,7 +86,10 @@ public class SpongeInventory implements PlayerInventory<Inventory> {
 
         for(final Map.Entry<Integer, Icon> entry : playerPage.getIcons(player.identifier()).entrySet()) {
 
-          inventory.set(entry.getKey(), (ItemStack)entry.getValue().getItem(player).cacheLocale());
+          if(!entry.getValue().isVisible(context)) {
+            continue;
+          }
+          inventory.set(entry.getKey(), (ItemStack)entry.getValue().getItem(context).cacheLocale());
         }
 
         return inventory;
@@ -92,7 +97,10 @@ public class SpongeInventory implements PlayerInventory<Inventory> {
 
       for(final Map.Entry<Integer, Icon> entry : menu.pages.get(page).getIcons().entrySet()) {
 
-        inventory.set(entry.getKey(), (ItemStack)entry.getValue().getItem(player).cacheLocale());
+        if(!entry.getValue().isVisible(context)) {
+          continue;
+        }
+        inventory.set(entry.getKey(), (ItemStack)entry.getValue().getItem(context).cacheLocale());
       }
     }
     return inventory;

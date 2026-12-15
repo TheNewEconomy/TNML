@@ -2,7 +2,7 @@ package net.tnemc.menu.core.handlers;
 
 /*
  * The New Menu Library
- * Copyright (C) 2022 - 2024 Daniel "creatorfromhell" Vidmar
+ * Copyright (C) 2022 - 2026 Daniel "creatorfromhell" Vidmar
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
@@ -20,6 +20,7 @@ package net.tnemc.menu.core.handlers;
 
 import net.tnemc.menu.core.Menu;
 import net.tnemc.menu.core.compatibility.MenuPlayer;
+import net.tnemc.menu.core.context.MenuContext;
 import net.tnemc.menu.core.icon.action.ActionType;
 import net.tnemc.menu.core.utils.SlotPos;
 import org.jetbrains.annotations.NotNull;
@@ -34,13 +35,9 @@ import org.jetbrains.annotations.Nullable;
 public class MenuClickHandler {
 
   private final SlotPos slot;
-
   private final MenuPlayer player;
-
   private final Menu menu;
-
   private final Integer page;
-
   private final ActionType actionType;
 
 
@@ -77,6 +74,15 @@ public class MenuClickHandler {
   public ActionType action() {
 
     return actionType;
+  }
+
+
+  public MenuContext context() {
+    if(page == null) {
+
+      throw new IllegalStateException("Click handler has no page context.");
+    }
+    return MenuContext.of(player, menu, page);
   }
 
   @Override

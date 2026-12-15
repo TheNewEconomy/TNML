@@ -2,7 +2,7 @@ package net.tnemc.menu.core.icon;
 
 /*
  * The New Menu Library
- * Copyright (C) 2022 - 2024 Daniel "creatorfromhell" Vidmar
+ * Copyright (C) 2022 - 2026 Daniel "creatorfromhell" Vidmar
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
@@ -20,6 +20,7 @@ package net.tnemc.menu.core.icon;
 
 import net.tnemc.item.AbstractItemStack;
 import net.tnemc.menu.core.compatibility.MenuPlayer;
+import net.tnemc.menu.core.context.MenuContext;
 import net.tnemc.menu.core.constraints.ConstraintHolder;
 import net.tnemc.menu.core.handlers.MenuClickHandler;
 import net.tnemc.menu.core.icon.action.ActionType;
@@ -50,6 +51,8 @@ public class Icon implements ConstraintHolder {
 
   protected final AbstractItemStack<?> item;
   protected final Function<MenuPlayer, AbstractItemStack<?>> itemProvider;
+  protected Function<MenuContext, AbstractItemStack<?>> contextItemProvider;
+  protected Function<MenuContext, Boolean> visibility = context -> true;
   protected int slot;
   protected boolean pdcApplicaton = true;
   protected Consumer<MenuClickHandler> click;
@@ -75,17 +78,18 @@ public class Icon implements ConstraintHolder {
     //Permission check.
     final String permission = getConstraint(IconStringConstraints.ICON_PERMISSION);
     if(!permission.isEmpty() && !handler.player().hasPermission(permission)) {
+
       return false;
     }
 
-    //Our callback if it's present.
     if(click != null) {
       click.accept(handler);
     }
 
-    //run our actions
     for(final IconAction action : actions) {
+
       if(!action.getType().equals(ActionType.ANY) && !action.getType().equals(handler.action())) {
+
         continue;
       }
 
@@ -104,9 +108,36 @@ public class Icon implements ConstraintHolder {
     return true;
   }
 
+  public AbstractItemStack<?> getItem(@NotNull final MenuContext context) {
+
+    if(contextItemProvider != null) {
+
+      return contextItemProvider.apply(context);
+    }
+    return getItem(context.player());
+  }
+
+  public boolean isVisible(@NotNull final MenuContext context) {
+
+    return visibility == null || Boolean.TRUE.equals(visibility.apply(context));
+  }
+
+  public void setContextItemProvider(@Nullable final Function<MenuContext, AbstractItemStack<?>> provider) {
+
+    this.contextItemProvider = provider;
+  }
+
+  public void setVisibility(@Nullable final Function<MenuContext, Boolean> visibility) {
+
+    this.visibility = visibility;
+  }
+
   public AbstractItemStack<?> getItem(@Nullable final MenuPlayer player) {
 
-    if(player != null && itemProvider != null) return itemProvider.apply(player);
+    if(player != null && itemProvider != null) {
+
+      return itemProvider.apply(player);
+    }
     return item;
   }
 

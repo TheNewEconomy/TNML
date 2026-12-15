@@ -1,7 +1,7 @@
 package net.tnemc.menu.core;
 /*
  * The New Menu Library
- * Copyright (C) 2022 - 2023 Daniel "creatorfromhell" Vidmar
+ * Copyright (C) 2022 - 2026 Daniel "creatorfromhell" Vidmar
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
@@ -153,7 +153,11 @@ public class PlayerInstancePage extends Page {
   public boolean onClick(final UUID player, final MenuClickHandler handler) {
 
     if(getIcons(player).containsKey(handler.slot().slot())) {
-      if(!getIcons(player).get(handler.slot().slot()).onClick(handler)) {
+      final Icon icon = getIcons(player).get(handler.slot().slot());
+      if(!icon.isVisible(handler.context())) {
+        return true;
+      }
+      if(!icon.onClick(handler)) {
         return true;
       }
     }
@@ -173,14 +177,7 @@ public class PlayerInstancePage extends Page {
    */
   public void addIcon(final UUID player, final Icon icon) {
 
-    if(players.containsKey(player)) {
-      players.get(player).addIcon(icon);
-    }
-
-    final PlayerInstance instance = new PlayerInstance(player);
-    instance.addIcon(icon);
-
-    players.put(player, instance);
+    players.computeIfAbsent(player, PlayerInstance::new).addIcon(icon);
   }
 
   /**
